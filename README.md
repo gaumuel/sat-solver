@@ -1,6 +1,6 @@
 # sat-solver
 
-A SAT solver in Rust using the **CDCL** (Conflict-Driven Clause Learning) algorithm with watched literals, plus a Sudoku solver with both CLI and web UI.
+A SAT solver in Rust using the **CDCL** (Conflict-Driven Clause Learning) algorithm with watched literals, plus a Sudoku solver with CLI, server, and **WebAssembly** frontend.
 
 ## Building
 
@@ -14,45 +14,40 @@ cargo build --release
 cargo run --release
 ```
 
-Interactive terminal Sudoku with colored output. Commands:
+Interactive terminal Sudoku with colored output.
 
-| Command | Description |
-|---|---|
-| `<row> <col> <num>` | Place number (e.g. `3 5 4`) |
-| `<row> <col> 0` | Clear cell |
-| `solve` | Solve the puzzle |
-| `check` | Validate your board |
-| `hint` | Fill one cell with the answer |
-| `reset` | Reset to initial puzzle |
-| `quit` | Exit |
+## Web UI (WebAssembly)
 
-## Web UI
+The solver runs entirely in the browser as WebAssembly — no server needed.
 
-**1. Start the server:**
+**1. Build the WASM module:**
 
 ```bash
-cargo run --release -- --server
+wasm-pack build --target web --release --out-dir web/pkg
 ```
 
-The server starts on `http://127.0.0.1:8080` and serves the web UI directly.
+**2. Serve the web directory:**
 
-**2. Open in browser:**
+```bash
+cd web
+python3 -m http.server 8080
+```
 
-Navigate to `http://127.0.0.1:8080` — no separate frontend build needed.
-
-Alternatively, if you have Node.js installed, you can run the Vite dev server:
+Or with Node.js:
 
 ```bash
 cd web
 npm install
-npm run dev
+npx vite preview
 ```
+
+**3. Open** `http://localhost:8080`
 
 ### Web UI Features
 
 - Click cells and use the number pad or keyboard (1-9, Backspace to erase)
 - Arrow keys to navigate
-- **Solve** — fills the entire board using the SAT solver
+- **Solve** — fills the entire board using the SAT solver (runs in WASM)
 - **Hint** — reveals one cell at a time
 - **Check** — validates your solution and highlights errors
 - **Reset** — start over
@@ -61,15 +56,17 @@ npm run dev
 
 ```
 src/
+├── lib.rs       # Library + WASM exports
 ├── main.rs      # CLI frontend + server mode
 ├── cnf.rs       # CNF formula representation
 ├── solver.rs    # CDCL SAT solver with watched literals
-├── server.rs    # HTTP server for web UI
+├── server.rs    # HTTP server (optional)
 └── sudoku.rs    # Sudoku-to-CNF encoder
 web/
 ├── index.html   # Web UI
-├── main.js      # Game logic
+├── main.js      # Game logic (calls WASM)
 ├── style.css    # Dark theme styling
+├── pkg/         # Generated WASM output
 ├── vite.config.js
 └── package.json
 ```
@@ -88,3 +85,7 @@ The CDCL solver finds a satisfying assignment which is decoded back into the sol
 - **Unit propagation** via a trail queue
 - **1-UIP conflict analysis** — learns clauses from conflicts to avoid repeating mistakes
 - **Non-chronological backtracking** — jumps back to the relevant decision level
+
+### WASM
+
+The solver compiles to ~35KB of WebAssembly using `wasm-bindgen`. The entire SAT solving runs client-side — no network calls needed.

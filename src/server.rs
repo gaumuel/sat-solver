@@ -2,8 +2,8 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::thread;
 
-use crate::solver::Solver;
-use crate::sudoku::SudokuEncoder;
+use sat_solver::solver::Solver;
+use sat_solver::sudoku::SudokuEncoder;
 
 pub fn run_server(port: u16) {
     let addr = format!("127.0.0.1:{}", port);
